@@ -312,3 +312,5 @@ const deck = [
   "src": "cards/77.webp"
  }
 ];
+
+if (typeof module !== 'undefined') module.exports = deck;
