@@ -4,6 +4,14 @@ const cardNames = new Set(deck.map(card => card.name));
 
 module.exports = async function reading(req, res) {
   res.setHeader('Cache-Control', 'no-store');
+  const origin = req.headers.origin;
+  const allowed = new Set(['https://robensanya.github.io','https://job-oracle-omega.vercel.app','https://job-oracle-alexxgulyaev-3166.vercel.app']);
+  res.setHeader('Vary', 'Origin');
+  if (origin && !allowed.has(origin) && origin !== 'https://' + req.headers.host) return res.status(403).end();
+  if (origin) res.setHeader('Access-Control-Allow-Origin', origin);
+  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  if (req.method === 'OPTIONS') return res.status(204).end();
   if (req.method !== 'POST') return res.status(405).end();
   if (!req.headers['content-type']?.startsWith('application/json')) return res.status(415).end();
   const { spread, question, cards } = req.body || {};
