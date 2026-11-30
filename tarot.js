@@ -1,16 +1,8 @@
 'use strict';
 const $ = id => document.getElementById(id);
 let selected=1, active=null;
-const useGemini = window.location?.hostname.endsWith('.vercel.app') ?? false;
-$('provider-note').textContent = useGemini
-  ? 'Для трактовки вопрос и карты получит Gemini.'
-  : 'Вопрос и карты получит Puter. Для трактовки нужен вход.';
-if (!useGemini && !window.puter) {
-  const sdk = document.createElement('script');
-  sdk.src = 'https://js.puter.com/v2/';
-  sdk.async = true;
-  document.head.append(sdk);
-}
+const readingEndpoint = window.location.hostname.endsWith('.vercel.app') ? '/api/reading' : 'https://job-oracle-omega.vercel.app/api/reading';
+$('provider-note').textContent = 'Для трактовки вопрос и карты получит Gemini.';
 const types=$('types'), hint=document.createElement('p');
 hint.className='hint'; types.after(hint);
 spreads.forEach((s,i)=>{
@@ -40,39 +32,20 @@ function pick(n){
   return Array.from({length:n},()=>pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
 }
 
-function timeout(p,ms){
-  let timer;
-  return Promise.race([p,new Promise((_,fail)=>{timer=setTimeout(()=>fail(Error()),ms)})]).finally(()=>clearTimeout(timer));
-}
 async function interpret(session){
   $('retry').hidden=true; $('status').textContent='Готовим трактовку…';
   try{
-    if(useGemini){
-      const response=await fetch('/api/reading',{
-        method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({spread:session.spread,question:session.question,cards:session.positions.map(p=>p.card)}),
-        signal:AbortSignal.timeout(65000)
-      });
-      const result=await response.json();
-      if(!response.ok || typeof result.text!=='string' || !result.text.trim())throw Error();
-      if(active===session){$('answer').textContent=result.text.trim();$('status').textContent='';}
-      return;
-    }
-    if(!window.puter)throw Error('Не удалось подключиться к Puter. Проверь соединение и попробуй ещё раз.');
-    if(!puter.auth.isSignedIn()){
-      $('status').textContent='Для трактовки войди в Puter в открывшемся окне.';
-      await timeout(puter.auth.signIn(),90000);
-    }
-    if(active!==session)return;
-    if(!puter.auth.isSignedIn())throw Error();
-    $('status').textContent='ИИ читает сочетание карт…';
-    const reply=await timeout(puter.ai.chat([{role:'system',content:systemPrompt},{role:'user',content:JSON.stringify(session)}],{normalize:true}),90000);
-    const content=reply?.message?.content;
-    if(typeof content!=='string'||!content.trim()||reply.message.refusal||(reply.finish_reason && reply.finish_reason!=='stop'))throw Error();
-    if(active===session){$('status').textContent='';$('answer').textContent=content.trim();}
+    const response=await fetch(readingEndpoint,{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({spread:session.spread,question:session.question,cards:session.positions.map(p=>p.card)}),
+      signal:AbortSignal.timeout(65000)
+    });
+    const result=await response.json();
+    if(!response.ok || typeof result.text!=='string' || !result.text.trim())throw Error();
+    if(active===session){$('answer').textContent=result.text.trim();$('status').textContent='';}
   }catch(e){
     if(active!==session)return;
-    $('status').textContent=useGemini?'Gemini сейчас недоступен. Попробуй ещё раз с теми же картами.':window.puter?'Puter не вернул прогноз. Проверь вход и доступный лимит. Карты сохранены на столе.':'Puter не загрузился. Проверь соединение. Карты сохранены на столе.';
+    $('status').textContent='Gemini сейчас недоступен. Попробуй ещё раз с теми же картами.';
     $('retry').hidden=false;
   }
 }
