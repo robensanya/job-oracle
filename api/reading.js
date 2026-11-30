@@ -21,30 +21,14 @@ module.exports = async function reading(req, res) {
       new Set(cards).size !== cards.length || !cards.every(name => cardNames.has(name))) {
     return res.status(400).json({error:'invalid_spread'});
   }
-  if (!process.env.OPENROUTER_API_KEY && !process.env.GEMINI_API_KEY) return res.status(503).json({error:'not_configured'});
+  if (!process.env.GEMINI_API_KEY) return res.status(503).json({error:'not_configured'});
   const data = {spread, theme:layout.hint, question, positions:cards.map((card,i) => ({position:layout.roles[i],card}))};
-  if (process.env.OPENROUTER_API_KEY) {
-    try {
-      const upstream = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-        method:'POST',
-        headers:{'Content-Type':'application/json','Authorization':'Bearer '+process.env.OPENROUTER_API_KEY},
-        body:JSON.stringify({model:'openrouter/free',messages:[{role:'system',content:systemPrompt},{role:'user',content:JSON.stringify(data)}],max_tokens:1600}),
-        signal:AbortSignal.timeout(22000)
-      });
-      if (upstream.ok) {
-        const choice=(await upstream.json()).choices?.[0];
-        const text=typeof choice?.message?.content==='string'?choice.message.content.trim():'';
-        if(text && choice.finish_reason==='stop') return res.status(200).json({text});
-      }
-    } catch { /* Fall back without exposing credentials or upstream details. */ }
-  }
-  if (!process.env.GEMINI_API_KEY) return res.status(503).json({error:'provider_unavailable'});
   try {
     const upstream = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent', {
       method:'POST',
       headers:{'Content-Type':'application/json','x-goog-api-key':process.env.GEMINI_API_KEY},
       body:JSON.stringify({systemInstruction:{parts:[{text:systemPrompt}]}, contents:[{role:'user',parts:[{text:JSON.stringify(data)}]}], generationConfig:{maxOutputTokens:1600}}),
-      signal:AbortSignal.timeout(32000)
+      signal:AbortSignal.timeout(55000)
     });
     if (!upstream.ok) return res.status(upstream.status === 429 ? 429 : 502).json({error:'provider_unavailable'});
     const candidate = (await upstream.json()).candidates?.[0];
