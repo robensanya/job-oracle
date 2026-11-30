@@ -2,7 +2,7 @@
 const $ = id => document.getElementById(id);
 let selected=1, active=null;
 const readingEndpoint = window.location.hostname.endsWith('.vercel.app') ? '/api/reading' : 'https://job-oracle-omega.vercel.app/api/reading';
-$('provider-note').textContent = 'Для трактовки вопрос и карты получит OpenRouter или Gemini. Не указывай личные данные.';
+$('provider-note').textContent = 'Для трактовки вопрос и карты получит Gemini. Не указывай личные данные.';
 const types=$('types'), hint=document.createElement('p');
 hint.className='hint'; types.after(hint);
 spreads.forEach((s,i)=>{
