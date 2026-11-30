@@ -2,7 +2,7 @@
 const $ = id => document.getElementById(id);
 let selected=1, active=null;
 const readingEndpoint = window.location.hostname.endsWith('.vercel.app') ? '/api/reading' : 'https://job-oracle-omega.vercel.app/api/reading';
-$('provider-note').textContent = 'Для трактовки вопрос и карты получит Gemini.';
+$('provider-note').textContent = 'Для трактовки вопрос и карты получит OpenRouter или Gemini. Не указывай личные данные.';
 const types=$('types'), hint=document.createElement('p');
 hint.className='hint'; types.after(hint);
 spreads.forEach((s,i)=>{
@@ -45,7 +45,7 @@ async function interpret(session){
     if(active===session){$('answer').textContent=result.text.trim();$('status').textContent='';}
   }catch(e){
     if(active!==session)return;
-    $('status').textContent='Gemini сейчас недоступен. Попробуй ещё раз с теми же картами.';
+    $('status').textContent='Сервис трактовки сейчас недоступен. Попробуй ещё раз с теми же картами.';
     $('retry').hidden=false;
   }
 }
